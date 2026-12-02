@@ -39,6 +39,55 @@ const BIT_DEPTHS: { value: string; label: string; title: string }[] = [
 
 const PICKER_ID = "safelight-export";
 
+/** A whole-number quality in 1..100. The encoders ignore anything outside
+ *  0..1 after the /100 and fall back to their own default, so an unclamped
+ *  150 would export at about 92. */
+function clampQuality(q: number, fallback: number): number {
+  return Number.isFinite(q) ? Math.min(100, Math.max(1, Math.round(q))) : fallback;
+}
+
+/** A whole-number amount, no lower than 0. A negative amount exports the same
+ *  as 0 (no sharpening), and the value box prints the amount raw, so it is
+ *  snapped to the slider's step. Above the slider's top still sharpens. */
+function clampSharpenAmount(a: number, fallback: number): number {
+  return Number.isFinite(a) ? Math.max(0, Math.round(a)) : fallback;
+}
+
+const MIN_SHARPEN_RADIUS = 0.3;
+
+/** A radius on the slider's 0.1 step, no smaller than its floor. Core blurs by
+ *  the radius, and a blur of 0px or less does nothing, so a lower radius would
+ *  silently export without sharpening. Above the slider's top still sharpens. */
+function clampSharpenRadius(r: number, fallback: number): number {
+  return Number.isFinite(r) ? Math.max(MIN_SHARPEN_RADIUS, Math.round(r * 10) / 10) : fallback;
+}
+
+/** What the Sessions extension publishes while a session is open: its folders,
+ *  relative to the project root. */
+const SESSION_VARIABLE = "sessions.folders";
+type SessionFolders = { capture: string; selects: string; output: string; trash: string } | null;
+
+/** The open session's Output folder, or null outside a session. */
+function useSessionOutput(): string | null {
+  const [output, setOutput] = React.useState<string | null>(
+    () => api.variables.get<SessionFolders>(SESSION_VARIABLE)?.value?.output ?? null,
+  );
+  React.useEffect(
+    () => api.variables.subscribe<SessionFolders>(SESSION_VARIABLE, (s) => setOutput(s.value?.output ?? null)),
+    [],
+  );
+  return output;
+}
+
+async function projectFolder(rel: string): Promise<FileSystemDirectoryHandle | null> {
+  let dir = api.stores.useProjectStore.getState().root;
+  for (const name of rel.split("/").filter(Boolean)) {
+    if (!dir) return null;
+    dir = await dir.getDirectoryHandle(name, { create: true });
+  }
+  return dir;
+}
+
 /** One settings field of an export processor, drawn with the app's own
  *  controls (toggles, sliders, text inputs, segmented selects). */
 function ProcessorFieldRow({
@@ -47,11 +96,12 @@ function ProcessorFieldRow({
   onChange,
 }: {
   field: ExportProcessorField;
+  // Another extension's processor-settings bag: the typeof checks below are the guard.
   value: unknown;
-  onChange: (v: unknown) => void;
+  onChange: (v: boolean | number | string) => void;
 }) {
   const { Slider } = api.components;
-  const { Toggle, TextInput, SegmentedControl } = api.ui;
+  const { Toggle, TextInput, SegmentedControl, Field } = api.ui;
 
   if (field.type === "boolean") {
     const checked = typeof value === "boolean" ? value : field.default;
@@ -68,7 +118,7 @@ function ProcessorFieldRow({
         max={field.max ?? 100}
         step={field.step}
         defaultValue={field.default}
-        onChange={(v) => onChange(v)}
+        onChange={onChange}
       />
     );
   }
@@ -76,20 +126,18 @@ function ProcessorFieldRow({
   if (field.type === "string") {
     const str = typeof value === "string" ? value : field.default;
     return (
-      <label className={cls.stack}>
-        <span className={cls.fieldLabel}>{field.label}</span>
-        <TextInput value={str} placeholder={field.placeholder} onChange={onChange} />
-      </label>
+      <Field label={field.label}>
+        <TextInput value={str} placeholder={field.placeholder} aria-label={field.label} onChange={onChange} />
+      </Field>
     );
   }
 
   if (field.type === "select") {
     const sel = typeof value === "string" ? value : field.default;
     return (
-      <div className={cls.stack}>
-        <span className={cls.fieldLabel}>{field.label}</span>
+      <Field label={field.label}>
         <SegmentedControl size="sm" value={sel} onChange={onChange} options={field.options} />
-      </div>
+      </Field>
     );
   }
 
@@ -98,14 +146,15 @@ function ProcessorFieldRow({
 
 export function ExportPanel() {
   const { Panel, Slider, ResolutionControl } = api.components;
-  const { Button, TextInput, SegmentedControl } = api.ui;
+  const { Button, TextInput, SegmentedControl, Stack } = api.ui;
   const { useSettings } = api.stores;
   const targets = api.catalog.useTargetPhotos();
 
   // Defaults come from Preferences > Export; the panel state is per-session.
   const seed = () => useSettings.getState();
   const [format, setFormat] = React.useState<ExportFormat>(() => seed().exportFormat);
-  const [quality, setQuality] = React.useState(() => seed().exportQuality);
+  const [quality, setRawQuality] = React.useState(() => clampQuality(seed().exportQuality, 90));
+  const setQuality = (q: number) => setRawQuality((prev) => clampQuality(q, prev));
   const [longEdge, setLongEdge] = React.useState<number | null>(() => seed().exportLongEdge);
   const [tiffBitDepth, setTiffBitDepth] = React.useState<8 | 16>(() => seed().exportTiffBitDepth);
   const [pngBitDepth, setPngBitDepth] = React.useState<8 | 16>(() => seed().exportPngBitDepth);
@@ -114,8 +163,24 @@ export function ExportPanel() {
   // ship clean unless the user decides otherwise app-wide, not per export).
   const includeMetadata = useSettings((s) => s.exportIncludeMetadata);
   const includeLocation = useSettings((s) => s.exportIncludeLocation);
+
+  // A Preference changed while the panel is open is the newest choice, so it
+  // replaces the panel's value. Colour space has no control here at all.
+  React.useEffect(
+    () =>
+      useSettings.subscribe((next, prev) => {
+        if (next.exportFormat !== prev.exportFormat) setFormat(next.exportFormat);
+        if (next.exportQuality !== prev.exportQuality) setQuality(next.exportQuality);
+        if (next.exportLongEdge !== prev.exportLongEdge) setLongEdge(next.exportLongEdge);
+        if (next.exportTiffBitDepth !== prev.exportTiffBitDepth) setTiffBitDepth(next.exportTiffBitDepth);
+        if (next.exportPngBitDepth !== prev.exportPngBitDepth) setPngBitDepth(next.exportPngBitDepth);
+        if (next.exportColorSpace !== prev.exportColorSpace) setColorSpace(next.exportColorSpace);
+      }),
+    [useSettings],
+  );
   const [delivery, setDelivery] = React.useState<DeliveryMode>("folder");
   const [destDir, setDestDir] = React.useState<FileSystemDirectoryHandle | null>(null);
+  const sessionOutput = useSessionOutput();
   const [busy, setBusy] = React.useState(false);
   const runRef = React.useRef<AbortController | null>(null);
   const [cancelling, setCancelling] = React.useState(false);
@@ -126,8 +191,10 @@ export function ExportPanel() {
   // what "Open Folder" reveals. The browser has no path to offer.
   const [exportedDir, setExportedDir] = React.useState<string | null>(null);
 
-  const [sharpenAmount, setSharpenAmount] = React.useState(0);
-  const [sharpenRadius, setSharpenRadius] = React.useState(1.0);
+  const [sharpenAmount, setRawSharpenAmount] = React.useState(0);
+  const setSharpenAmount = (a: number) => setRawSharpenAmount((prev) => clampSharpenAmount(a, prev));
+  const [sharpenRadius, setRawSharpenRadius] = React.useState(1.0);
+  const setSharpenRadius = (r: number) => setRawSharpenRadius((prev) => clampSharpenRadius(r, prev));
 
   const presets = useSettings((s) => s.exportPresets);
   const [savingPreset, setSavingPreset] = React.useState(false);
@@ -152,7 +219,7 @@ export function ExportPanel() {
     }
   }, [filenameTemplates, filenameTemplateId]);
 
-  const setProcField = (procId: string, key: string, value: unknown) => {
+  const setProcField = (procId: string, key: string, value: boolean | number | string) => {
     setProcessorSettings((prev) => ({
       ...prev,
       [procId]: { ...(prev[procId] ?? {}), [key]: value },
@@ -169,12 +236,14 @@ export function ExportPanel() {
   const depth = { format, tiffBitDepth, pngBitDepth };
   const bandsAt8Bit = api.export.proPhotoAt8Bit({ ...depth, colorSpace });
 
-  // ZIP and Folder are multi-photo only: a single photo goes back to Files.
+  // ZIP and Folder are multi-photo only: a single photo goes back to Files. In
+  // a session Folder stays, since it needs no picker there.
+  const singleFolder = sessionOutput !== null;
   React.useEffect(() => {
-    if (targets.length === 1 && (delivery === "zip" || delivery === "folder")) {
+    if (targets.length === 1 && (delivery === "zip" || (delivery === "folder" && !singleFolder))) {
       setDelivery("files");
     }
-  }, [targets.length, delivery]);
+  }, [targets.length, delivery, singleFolder]);
 
   const loadPreset = (preset: ExportPreset) => {
     setFormat(preset.format);
@@ -207,6 +276,11 @@ export function ExportPanel() {
     setPresetName("");
   };
 
+  const closePresetForm = () => {
+    setSavingPreset(false);
+    setPresetName("");
+  };
+
   const deletePreset = (name: string) => {
     api.appSettings.update({ exportPresets: presets.filter((p) => p.name !== name) });
   };
@@ -222,7 +296,17 @@ export function ExportPanel() {
   const handleExport = async () => {
     if (busy || targets.length === 0) return;
     let dir = destDir;
-    if (delivery === "folder" && !dir) {
+    if (delivery === "folder" && !dir && sessionOutput !== null) {
+      try {
+        dir = await projectFolder(sessionOutput);
+      } catch (e) {
+        console.error("[export] couldn't open the session's Output folder:", e);
+      }
+      if (!dir) {
+        setStatus(`Couldn't open the session's ${sessionOutput} folder.`);
+        return;
+      }
+    } else if (delivery === "folder" && !dir) {
       dir = await api.project.pickDirectory(PICKER_ID);
       if (!dir) return;
       setDestDir(dir);
@@ -283,9 +367,28 @@ export function ExportPanel() {
   const everyDelivery: { value: DeliveryMode; label: string; title: string }[] = [
     { value: "zip", label: "ZIP", title: "All photos in a single ZIP download." },
     { value: "files", label: "Files", title: "One download prompt per photo." },
-    { value: "folder", label: "Folder", title: "A folder picker opens on export." },
+    {
+      value: "folder",
+      label: "Folder",
+      title:
+        destDir !== null
+          ? "Saves into the picked folder."
+          : sessionOutput !== null
+            ? "Saves into the session's Output folder."
+            : "A folder picker opens on export.",
+    },
   ];
-  const deliveryOptions = everyDelivery.filter((o) => targets.length !== 1 || o.value === "files");
+  const deliveryOptions = everyDelivery.filter(
+    (o) => targets.length !== 1 || o.value === "files" || (o.value === "folder" && singleFolder),
+  );
+  const destName = destDir?.name ?? sessionOutput;
+  const privacyNote =
+    (includeMetadata
+      ? includeLocation
+        ? "Camera, exposure and GPS location tags are copied into exported files, as set in Preferences ▸ Export."
+        : "Camera and exposure tags are copied into exported files; GPS location is stripped. Configured in Preferences ▸ Export."
+      : "Exports carry no EXIF or location metadata. Metadata can be enabled in Preferences ▸ Export.") +
+    " Everything is rendered locally; nothing leaves your device.";
 
   return (
     <div className={cls.root}>
@@ -299,7 +402,13 @@ export function ExportPanel() {
                     {p.name}
                   </Button>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => deletePreset(p.name)} title="Delete preset">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => deletePreset(p.name)}
+                  title="Delete preset"
+                  aria-label={`Delete preset ${p.name}`}
+                >
                   {"×"}
                 </Button>
               </div>
@@ -338,35 +447,40 @@ export function ExportPanel() {
 
       {hasQuality && (
         <Panel title="Quality">
-          <Slider label="" value={quality} min={1} max={100} defaultValue={90} onChange={setQuality} />
+          <Slider label="" ariaLabel="Quality" value={quality} min={1} max={100} step={1} defaultValue={90} onChange={setQuality} />
         </Panel>
       )}
 
       <Panel title="Resolution">
-        <div title="Long edge. Output is capped at the largest decodable size.">
-          <ResolutionControl variant="panel" value={longEdge} onChange={setLongEdge} />
-        </div>
+        <ResolutionControl
+          variant="panel"
+          value={longEdge}
+          onChange={setLongEdge}
+          title="Long edge. Output is capped at the largest decodable size."
+        />
       </Panel>
 
       <Panel title="Output Sharpening" defaultOpen={false}>
-        <Slider
-          label="Amount"
-          value={sharpenAmount}
-          min={0}
-          max={150}
-          step={1}
-          defaultValue={0}
-          onChange={setSharpenAmount}
-        />
-        <Slider
-          label="Radius"
-          value={sharpenRadius}
-          min={0.3}
-          max={3}
-          step={0.1}
-          defaultValue={1}
-          onChange={setSharpenRadius}
-        />
+        <Stack gap={2}>
+          <Slider
+            label="Amount"
+            value={sharpenAmount}
+            min={0}
+            max={150}
+            step={1}
+            defaultValue={0}
+            onChange={setSharpenAmount}
+          />
+          <Slider
+            label="Radius"
+            value={sharpenRadius}
+            min={MIN_SHARPEN_RADIUS}
+            max={3}
+            step={0.1}
+            defaultValue={1}
+            onChange={setSharpenRadius}
+          />
+        </Stack>
       </Panel>
 
       <Panel title="Delivery">
@@ -375,9 +489,9 @@ export function ExportPanel() {
           onChange={(v) => setDelivery(deliveryOptions.find((o) => o.value === v)?.value ?? delivery)}
           options={deliveryOptions}
         />
-        {delivery === "folder" && destDir && (
+        {delivery === "folder" && destName && (
           <p className={`${cls.note} ${cls.hint}`}>
-            Saving to <span className={cls.dest}>{destDir.name}</span>.{" "}
+            Saving to <span className={cls.dest}>{destName}</span>.{" "}
             <Button variant="ghost" size="sm" onClick={() => void pickFolder()}>
               Change...
             </Button>
@@ -415,29 +529,31 @@ export function ExportPanel() {
 
         return (
           <Panel key={proc.id} title={proc.label} defaultOpen={false}>
-            {enabledField && (
-              <ProcessorFieldRow
-                key="enabled"
-                field={enabledField}
-                value={procVals.enabled}
-                onChange={(v) => setProcField(proc.id, "enabled", v)}
-              />
-            )}
-            {otherFields.map((field) => (
-              <ProcessorFieldRow
-                key={field.key}
-                field={field}
-                value={procVals[field.key]}
-                onChange={(v) => setProcField(proc.id, field.key, v)}
-              />
-            ))}
+            <Stack gap={2}>
+              {enabledField && (
+                <ProcessorFieldRow
+                  key="enabled"
+                  field={enabledField}
+                  value={procVals.enabled}
+                  onChange={(v) => setProcField(proc.id, "enabled", v)}
+                />
+              )}
+              {otherFields.map((field) => (
+                <ProcessorFieldRow
+                  key={field.key}
+                  field={field}
+                  value={procVals[field.key]}
+                  onChange={(v) => setProcField(proc.id, field.key, v)}
+                />
+              ))}
+            </Stack>
             {fields.length === 0 && <p className={cls.empty}>No settings.</p>}
           </Panel>
         );
       })}
 
       <div className={cls.footer}>
-        <p className={cls.summary}>
+        <p className={cls.summary} title={privacyNote}>
           {targets.length === 0
             ? "Select one or more photos in the Library to export."
             : `${targets.length} photo${targets.length === 1 ? "" : "s"} ready as ${format.split("/")[1].toUpperCase()}.`}
@@ -476,12 +592,22 @@ export function ExportPanel() {
                   aria-label="Export preset name"
                   autoFocus
                   onKeyDown={(e) => {
-                    if (e.key === "Escape") setSavingPreset(false);
+                    if (e.key === "Escape") closePresetForm();
                   }}
                 />
               </div>
               <Button type="submit" size="sm" disabled={!presetName.trim()}>
                 Save
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                title="Cancel"
+                aria-label="Cancel new preset"
+                onClick={closePresetForm}
+              >
+                {"×"}
               </Button>
             </form>
           ) : (
@@ -501,17 +627,6 @@ export function ExportPanel() {
           </Button>
         )}
       </div>
-
-      <Panel title="Privacy" defaultOpen={false}>
-        <p className={cls.note}>
-          {includeMetadata
-            ? includeLocation
-              ? "Camera, exposure and GPS location tags are copied into exported files, as set in Preferences > Export."
-              : "Camera and exposure tags are copied into exported files; GPS location is stripped. Configured in Preferences > Export."
-            : "Exports carry no EXIF or location metadata. Metadata can be enabled in Preferences > Export."}{" "}
-          Everything is rendered locally; nothing leaves your device.
-        </p>
-      </Panel>
     </div>
   );
 }

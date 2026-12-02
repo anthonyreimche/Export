@@ -182,14 +182,23 @@ describe("the settings an export runs with", () => {
     expect(screen.queryByRole("button", { name: "Quality" })).toBeNull();
   });
 
-  it("says in Privacy what the Preferences let through", () => {
+  it("says in the summary's tooltip what the Preferences let through, with no Privacy section", () => {
     const rig = mount();
-    fireEvent.click(button("Privacy"));
-    expect(screen.getByText(/^Exports carry no EXIF or location metadata\./)).not.toBeNull();
+    const summary = () => screen.getByText("Select one or more photos in the Library to export.");
+    const local = " Everything is rendered locally; nothing leaves your device.";
+    expect(screen.queryByRole("button", { name: "Privacy" })).toBeNull();
+    expect(summary().title).toBe(
+      "Exports carry no EXIF or location metadata. Metadata can be enabled in Preferences ▸ Export." + local,
+    );
     act(() => rig.settings.setState({ exportIncludeMetadata: true }));
-    expect(screen.getByText(/GPS location is stripped/)).not.toBeNull();
+    expect(summary().title).toBe(
+      "Camera and exposure tags are copied into exported files; GPS location is stripped. Configured in Preferences ▸ Export." +
+        local,
+    );
     act(() => rig.settings.setState({ exportIncludeLocation: true }));
-    expect(screen.getByText(/GPS location tags are copied/)).not.toBeNull();
+    expect(summary().title).toBe(
+      "Camera, exposure and GPS location tags are copied into exported files, as set in Preferences ▸ Export." + local,
+    );
   });
 });
 
@@ -312,6 +321,17 @@ describe("presets", () => {
     expect(button("Save...")).not.toBeNull();
   });
 
+  it("closes the name field from its ✕ without saving, and starts empty next time", () => {
+    const rig = mount();
+    fireEvent.click(button("Save..."));
+    fireEvent.change(screen.getByRole("textbox", { name: "Export preset name" }), { target: { value: "Web" } });
+    fireEvent.click(screen.getByTitle("Cancel"));
+    expect(screen.queryByRole("textbox", { name: "Export preset name" })).toBeNull();
+    expect(rig.updates).toEqual([]);
+    fireEvent.click(button("Save..."));
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Export preset name" }).value).toBe("");
+  });
+
   it("closes the name field on Escape without saving", () => {
     const rig = mount();
     fireEvent.click(button("Save..."));
@@ -388,5 +408,193 @@ describe("what extensions contribute", () => {
     act(() => rig.registry.setState({ filenameTemplates: {} }));
     await runExport();
     expect(rig.exports[1].settings.filenameTemplateId).toBeUndefined();
+  });
+});
+
+describe("Preferences changed while the panel is open", () => {
+  it("exports in the colour space Preferences now set, and warns about 8 bits", async () => {
+    const rig = mount({ active: "a" });
+    act(() => rig.settings.setState({ exportColorSpace: "prophoto-rgb" }));
+    expect(screen.queryByText("ProPhoto at 8 bits can band in smooth gradients.")).not.toBeNull();
+    await runExport();
+    expect(rig.exports[0].settings.colorSpace).toBe("prophoto-rgb");
+  });
+
+  it("takes each changed export default", async () => {
+    const rig = mount({ active: "a" });
+    act(() =>
+      rig.settings.setState({
+        exportFormat: "image/png",
+        exportQuality: 70,
+        exportLongEdge: 2048,
+        exportTiffBitDepth: 8,
+        exportPngBitDepth: 16,
+      }),
+    );
+    await runExport();
+    expect(rig.exports[0].settings).toMatchObject({
+      format: "image/png",
+      quality: 0.7,
+      longEdge: 2048,
+      tiffBitDepth: 8,
+      pngBitDepth: 16,
+    });
+  });
+
+  it("keeps the panel's own choice when a different Preference changes", async () => {
+    const rig = mount({ active: "a" });
+    fireEvent.click(button("PNG"));
+    act(() => rig.settings.setState({ exportQuality: 70 }));
+    await runExport();
+    expect(rig.exports[0].settings.format).toBe("image/png");
+  });
+});
+
+describe("the Quality slider", () => {
+  const qualityBox = () => screen.getByRole("textbox", { name: "Quality value" });
+
+  it("is named Quality", () => {
+    mount({ active: "a" });
+    expect(screen.getByRole("slider", { name: "Quality" })).not.toBeNull();
+  });
+
+  it("clamps a typed quality to 1..100", async () => {
+    const rig = mount({ active: "a" });
+    fireEvent.change(qualityBox(), { target: { value: "150" } });
+    expect((qualityBox() as HTMLInputElement).value).toBe("100");
+    await runExport();
+    fireEvent.change(qualityBox(), { target: { value: "-20" } });
+    expect((qualityBox() as HTMLInputElement).value).toBe("1");
+    await runExport();
+    expect(rig.exports.map((e) => e.settings.quality)).toEqual([1, 0.01]);
+  });
+
+  it("ignores a value box that isn't a number", async () => {
+    const rig = mount({ active: "a", prefs: { exportQuality: 80 } });
+    fireEvent.change(qualityBox(), { target: { value: "abc" } });
+    await runExport();
+    expect(rig.exports[0].settings.quality).toBe(0.8);
+  });
+
+  it("clamps an out-of-range quality from Preferences or a preset", async () => {
+    const preset = { name: "Hot", format: "image/jpeg" as const, quality: -5, longEdge: null, colorSpace: "srgb" as const, sharpenAmount: 0, sharpenRadius: 1 };
+    const rig = mount({ active: "a", prefs: { exportQuality: 150, exportPresets: [preset] } });
+    await runExport();
+    fireEvent.click(button("Hot"));
+    await runExport();
+    expect(rig.exports.map((e) => e.settings.quality)).toEqual([1, 0.01]);
+  });
+});
+
+// Core blurs by the radius, and a blur of 0px or less does nothing, so a radius
+// below the slider's floor silently drops the sharpening. Above the slider's
+// top is a stronger, working setting, so it stays.
+describe("the Output Sharpening Radius", () => {
+  const radiusBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Radius value" });
+  const openSharpening = () => fireEvent.click(button("Output Sharpening"));
+
+  it("raises a typed radius at or below zero to the slider's floor", async () => {
+    const rig = mount({ active: "a" });
+    openSharpening();
+    fireEvent.change(screen.getByRole("slider", { name: "Amount" }), { target: { value: "150" } });
+    fireEvent.change(radiusBox(), { target: { value: "0" } });
+    expect(radiusBox().value).toBe("0.3");
+    await runExport();
+    fireEvent.change(radiusBox(), { target: { value: "-1" } });
+    expect(radiusBox().value).toBe("0.3");
+    await runExport();
+    expect(rig.exports.map((e) => e.settings.sharpenRadius)).toEqual([0.3, 0.3]);
+  });
+
+  it("keeps a typed radius above the slider's top", async () => {
+    const rig = mount({ active: "a" });
+    openSharpening();
+    fireEvent.change(radiusBox(), { target: { value: "5" } });
+    await runExport();
+    expect(rig.exports[0].settings.sharpenRadius).toBe(5);
+  });
+
+  it("ignores a value box that isn't a number", async () => {
+    const rig = mount({ active: "a" });
+    openSharpening();
+    fireEvent.change(radiusBox(), { target: { value: "abc" } });
+    await runExport();
+    expect(rig.exports[0].settings.sharpenRadius).toBe(1);
+  });
+
+  it("raises a preset's radius at or below zero to the floor", async () => {
+    const preset = { name: "Flat", format: "image/jpeg" as const, quality: 90, longEdge: null, colorSpace: "srgb" as const, sharpenAmount: 150, sharpenRadius: 0 };
+    const rig = mount({ active: "a", prefs: { exportPresets: [preset] } });
+    fireEvent.click(button("Flat"));
+    await runExport();
+    expect(rig.exports[0].settings).toMatchObject({ sharpenAmount: 150, sharpenRadius: 0.3 });
+  });
+});
+
+// Amount 0 means no sharpening, and a negative amount exports the same as 0,
+// so the floor is 0. The value box prints the amount raw, so it is snapped to
+// the slider's whole-number step. Above the slider's top still sharpens.
+describe("the Output Sharpening Amount", () => {
+  const amountBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Amount value" });
+  const openSharpening = () => fireEvent.click(button("Output Sharpening"));
+
+  it("snaps a typed amount to whole numbers", async () => {
+    const rig = mount({ active: "a" });
+    openSharpening();
+    fireEvent.change(amountBox(), { target: { value: "75.6" } });
+    expect(amountBox().value).toBe("76");
+    await runExport();
+    expect(rig.exports[0].settings.sharpenAmount).toBe(76);
+  });
+
+  it("raises a typed amount below zero to zero", async () => {
+    const rig = mount({ active: "a" });
+    openSharpening();
+    fireEvent.change(amountBox(), { target: { value: "-10" } });
+    expect(amountBox().value).toBe("0");
+    await runExport();
+    expect(rig.exports[0].settings.sharpenAmount).toBe(0);
+  });
+
+  it("keeps a typed amount above the slider's top", async () => {
+    const rig = mount({ active: "a" });
+    openSharpening();
+    fireEvent.change(amountBox(), { target: { value: "200" } });
+    await runExport();
+    expect(rig.exports[0].settings.sharpenAmount).toBe(200);
+  });
+
+  it("ignores a value box that isn't a number", async () => {
+    const rig = mount({ active: "a" });
+    openSharpening();
+    fireEvent.change(amountBox(), { target: { value: "40" } });
+    fireEvent.change(amountBox(), { target: { value: "abc" } });
+    await runExport();
+    expect(rig.exports[0].settings.sharpenAmount).toBe(40);
+  });
+
+  it("clamps and snaps a preset's amount", async () => {
+    const neg = { name: "Neg", format: "image/jpeg" as const, quality: 90, longEdge: null, colorSpace: "srgb" as const, sharpenAmount: -50, sharpenRadius: 1 };
+    const frac = { name: "Frac", format: "image/jpeg" as const, quality: 90, longEdge: null, colorSpace: "srgb" as const, sharpenAmount: 12.6, sharpenRadius: 1 };
+    const rig = mount({ active: "a", prefs: { exportPresets: [neg, frac] } });
+    fireEvent.click(button("Neg"));
+    await runExport();
+    fireEvent.click(button("Frac"));
+    await runExport();
+    expect(rig.exports.map((e) => e.settings.sharpenAmount)).toEqual([0, 13]);
+  });
+});
+
+describe("the preset × buttons", () => {
+  it("name each delete button after its preset", () => {
+    const keep = { name: "Keep", format: "image/png" as const, quality: 90, longEdge: null, colorSpace: "srgb" as const, sharpenAmount: 0, sharpenRadius: 1 };
+    mount({ prefs: { exportPresets: [keep] } });
+    expect(button("Delete preset Keep").title).toBe("Delete preset");
+  });
+
+  it("name the name field's cancel", () => {
+    mount();
+    fireEvent.click(button("Save..."));
+    expect(button("Cancel new preset").title).toBe("Cancel");
   });
 });

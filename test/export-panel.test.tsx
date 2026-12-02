@@ -152,3 +152,12 @@ describe("export presets and the PNG depth", () => {
     expect(pressed("16-bit")).toBe("true");
   });
 });
+
+describe("the Resolution panel", () => {
+  it("hands its tooltip to core's resolution control rather than a wrapper", () => {
+    renderPanel({});
+    const control = screen.getByTestId("resolution");
+    expect(control.title).toBe("Long edge. Output is capped at the largest decodable size.");
+    expect(control.parentElement?.hasAttribute("title")).toBe(false);
+  });
+});

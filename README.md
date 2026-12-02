@@ -10,13 +10,18 @@ have open) with format, size and quality options.
   and **Output Sharpening** after the resize.
 - **Delivery:** a ZIP, one download per photo, or into a folder you pick. After
   a folder export on the desktop, **Open Folder** shows it.
+  While a session from the **Sessions** extension is open, Folder saves into
+  the session's Output folder without asking, for a single photo too; **Change...**
+  picks another.
 - **Presets:** save the current settings under a name and load them again.
 - Sections for the export processors and filename templates other extensions
   add.
 
 The starting settings come from Preferences ▸ Export, and so does whether
-camera and location metadata go into the files. Rendering and encoding are
-Safelight's own; this extension is the panel that drives them.
+camera and location metadata go into the files. A Preference changed while the
+panel is open replaces the panel's value for that setting; the panel's other
+choices stay. Rendering and encoding are Safelight's own; this extension is the
+panel that drives them.
 
 Until Safelight 3.2.0 this panel was built in. It keeps the built-in panel's
 id (`core.export`), so layouts saved before then keep it where it was.

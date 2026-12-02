@@ -19,12 +19,15 @@ import type {
   ExportProgress,
   ExportResult,
   ExportSettings,
+  FieldProps,
   PanelContribution,
   PanelProps,
   RegistryState,
+  ResolutionControlProps,
   SafelightAPI,
   SegmentedControlProps,
   SliderProps,
+  StackProps,
   StylesheetContribution,
   TextInputProps,
   ToggleProps,
@@ -47,7 +50,17 @@ type FakeSettings = Pick<
 
 export const TOKENS: Pick<
   UITokens,
-  "surface2" | "surface3" | "surface4" | "textPrimary" | "textSecondary" | "textMuted" | "sliderFill" | "white" | "fontCode"
+  | "surface2"
+  | "surface3"
+  | "surface4"
+  | "textPrimary"
+  | "textSecondary"
+  | "textMuted"
+  | "sliderFill"
+  | "white"
+  | "fontCode"
+  | "textXs"
+  | "textSm"
 > = {
   surface2: "var(--color-surface-2)",
   surface3: "var(--color-surface-3)",
@@ -58,6 +71,8 @@ export const TOKENS: Pick<
   sliderFill: "var(--color-slider-fill)",
   white: "var(--color-white)",
   fontCode: "var(--font-code)",
+  textXs: "var(--sl-text-xs)",
+  textSm: "var(--sl-text-sm)",
 };
 
 /** Core's Preferences ▸ Export defaults (src/state/settings-store.ts). */
@@ -106,6 +121,10 @@ export interface Rig {
   pickQueue: (FileSystemDirectoryHandle | null)[];
   picks: string[];
   reveals: string[];
+  /** Open or close a session: what Sessions publishes as sessions.folders. */
+  setSession(folders: { capture: string; selects: string; output: string; trash: string } | null): void;
+  /** The folders made in the project root through getDirectoryHandle. */
+  made: string[];
 }
 
 export const photo = (id: string): CatalogPhoto => ({
@@ -143,16 +162,29 @@ function FakePanel({ title, defaultOpen = true, children }: PanelProps) {
   );
 }
 
-function FakeSlider({ label, value, min, max, step, onChange }: SliderProps) {
-  return React.createElement("input", {
-    type: "range",
-    "aria-label": label || "value",
-    value,
-    min,
-    max,
-    step,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(Number(e.target.value)),
-  });
+// Like core's Slider: the name comes only from label or ariaLabel, and the
+// value box hands on whatever number is typed, unclamped.
+function FakeSlider({ label, ariaLabel, value, min, max, step, onChange }: SliderProps) {
+  const name = label || ariaLabel;
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement("input", {
+      type: "range",
+      "aria-label": name,
+      value,
+      min,
+      max,
+      step,
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(Number(e.target.value)),
+    }),
+    React.createElement("input", {
+      type: "text",
+      "aria-label": name ? `${name} value` : "value",
+      value: String(value),
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(Number(e.target.value)),
+    }),
+  );
 }
 
 function FakeButton({ variant: _variant, size: _size, active: _active, full: _full, type = "button", ...rest }: ButtonProps) {
@@ -197,10 +229,18 @@ function FakeSegmentedControl({ value, onChange, options }: SegmentedControlProp
   );
 }
 
-function FakeResolutionControl({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+function FakeField({ label, children }: FieldProps) {
+  return React.createElement("div", null, label != null ? React.createElement("span", null, label) : null, children);
+}
+
+function FakeStack({ children }: StackProps) {
+  return React.createElement("div", null, children);
+}
+
+function FakeResolutionControl({ value, onChange, title }: ResolutionControlProps) {
   const option = (v: number | null, label: string) =>
     React.createElement("button", { key: label, "aria-pressed": value === v, onClick: () => onChange(v) }, label);
-  return React.createElement("div", null, option(null, "Original"), option(2048, "2048 px"));
+  return React.createElement("div", { title, "data-testid": "resolution" }, option(null, "Original"), option(2048, "2048 px"));
 }
 
 function proPhotoAt8Bit(s: Pick<ExportSettings, "format" | "tiffBitDepth" | "pngBitDepth" | "colorSpace">): boolean {
@@ -255,6 +295,17 @@ export function fakeApi({
   const reveals: string[] = [];
   const pickQueue: (FileSystemDirectoryHandle | null)[] = [];
   const nextExport: Rig["nextExport"] = {};
+  const made: string[] = [];
+  const sessionListeners = new Set<(s: { value: unknown }) => void>();
+  let session: unknown;
+  const root = {
+    ...fakeDir("Shoot", "D:/Shoot"),
+    getDirectoryHandle: async (name: string, opts?: { create?: boolean }) => {
+      if (opts?.create) made.push(name);
+      return fakeDir(name, `D:/Shoot/${name}`);
+    },
+  } as unknown as FileSystemDirectoryHandle;
+  const projectStore = create<{ root: FileSystemDirectoryHandle | null }>()(() => ({ root }));
 
   const catalog = create<FakeCatalog>()(() => ({
     photos,
@@ -276,9 +327,20 @@ export function fakeApi({
       Toggle: FakeToggle,
       TextInput: FakeTextInput,
       SegmentedControl: FakeSegmentedControl,
+      Field: FakeField,
+      Stack: FakeStack,
     },
     components: { Panel: FakePanel, Slider: FakeSlider, ResolutionControl: FakeResolutionControl },
-    stores: { useSettings: settings },
+    stores: { useSettings: settings, useProjectStore: projectStore },
+    variables: {
+      get: (name: string) => (name === "sessions.folders" && session !== undefined ? { value: session } : undefined),
+      subscribe: (name: string, listener: (s: { value: unknown }) => void) => {
+        if (name !== "sessions.folders") throw new Error(`The fake API has no variable ${name}.`);
+        sessionListeners.add(listener);
+        if (session !== undefined) listener({ value: session });
+        return () => void sessionListeners.delete(listener);
+      },
+    },
     catalog: {
       useTargetPhotos: (): CatalogPhoto[] => {
         const all = catalog((s) => s.photos);
@@ -339,6 +401,11 @@ export function fakeApi({
     pickQueue,
     picks,
     reveals,
+    made,
+    setSession(folders) {
+      session = folders;
+      for (const listener of sessionListeners) listener({ value: folders });
+    },
   };
 }
 

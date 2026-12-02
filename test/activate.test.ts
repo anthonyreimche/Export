@@ -28,8 +28,8 @@ describe("activate", () => {
     activate(rig.api);
     expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
     const css = rig.stylesheets[0].css;
-    expect(css).toContain(`:where(.${cls.note}) { font-size: 10px; line-height: 1.375; color: var(--color-text-muted); }`);
-    expect(css).toContain(`:where(.${cls.summary}) { font-size: 11px; color: var(--color-text-secondary); }`);
+    expect(css).toContain(`:where(.${cls.note}) { font-size: var(--sl-text-xs); line-height: 1.375; color: var(--color-text-muted); }`);
+    expect(css).toContain(`:where(.${cls.summary}) { font-size: var(--sl-text-sm); color: var(--color-text-secondary); }`);
   });
 
   it("styles every class it uses", () => {
@@ -45,20 +45,23 @@ describe("activate", () => {
     const selectors = rig.stylesheets[0].css
       .split("\n")
       .map((line) => line.trim())
-      .filter((line) => line.includes("safelight-export") && !line.startsWith("html.sl-larger-text"))
+      .filter((line) => line.includes("safelight-export"))
       .flatMap((line) => line.slice(0, line.indexOf("{")).split(","))
       .map((s) => s.trim());
     expect(selectors.length).toBeGreaterThan(0);
     expect(selectors.filter((s) => !/^:where\([^()]*\)$/.test(s))).toEqual([]);
   });
 
-  it("follows core's Larger text rules for the panel's 10 px and 11 px text", () => {
+  it("sizes its small text from core's text tokens, which Larger text raises, with no copy of core's rules", () => {
     const rig = fakeApi();
     activate(rig.api);
     const css = rig.stylesheets[0].css;
-    expect(css).toMatch(new RegExp(`html\\.sl-larger-text \\.${cls.note}[^{]*\\{ font-size: 12px !important; \\}`));
-    expect(css).toMatch(
-      new RegExp(`html\\.sl-larger-text \\.${cls.summary}[^{]*\\{ font-size: 13px !important; line-height: 1\\.45 !important; \\}`),
-    );
+    expect(css).not.toContain("sl-larger-text");
+    expect(css).not.toMatch(/font-size: \d+px/);
+    const rule = (name: string) => css.split("\n").find((line) => line.startsWith(`:where(.${name})`)) ?? "";
+    for (const name of [cls.note, cls.empty]) expect(rule(name), name).toContain("font-size: var(--sl-text-xs);");
+    for (const name of [cls.summary, cls.status, cls.failures]) {
+      expect(rule(name), name).toContain("font-size: var(--sl-text-sm);");
+    }
   });
 });
