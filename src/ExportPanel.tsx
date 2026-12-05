@@ -149,6 +149,9 @@ export function ExportPanel() {
   const { Button, TextInput, SegmentedControl, Stack } = api.ui;
   const { useSettings } = api.stores;
   const targets = api.catalog.useTargetPhotos();
+  // Core skips a photo whose original is missing, and its result says so.
+  const ready = targets.filter((p) => !p.missing);
+  const missing = targets.filter((p) => p.missing);
 
   // Defaults come from Preferences > Export; the panel state is per-session.
   const seed = () => useSettings.getState();
@@ -294,7 +297,7 @@ export function ExportPanel() {
   };
 
   const handleExport = async () => {
-    if (busy || targets.length === 0) return;
+    if (busy || ready.length === 0) return;
     let dir = destDir;
     if (delivery === "folder" && !dir && sessionOutput !== null) {
       try {
@@ -319,7 +322,7 @@ export function ExportPanel() {
     setStatus(null);
     setFailures(undefined);
     setExportedDir(null);
-    setProgress({ done: 0, total: targets.length });
+    setProgress({ done: 0, total: ready.length });
 
     const settings: ExportSettings = {
       ...depth,
@@ -556,19 +559,29 @@ export function ExportPanel() {
         <p className={cls.summary} title={privacyNote}>
           {targets.length === 0
             ? "Select one or more photos in the Library to export."
-            : `${targets.length} photo${targets.length === 1 ? "" : "s"} ready as ${format.split("/")[1].toUpperCase()}.`}
+            : ready.length === 0
+              ? `No photo ready: the selected ${missing.length === 1 ? "photo's original is" : "photos' originals are"} missing.`
+              : `${ready.length} photo${ready.length === 1 ? "" : "s"} ready as ${format.split("/")[1].toUpperCase()}.`}
+          {ready.length > 0 && missing.length > 0 && (
+            <>
+              {" "}
+              <span title={`Originals missing, so not exported: ${missing.map((p) => p.filename).join(", ")}`}>
+                {missing.length} missing.
+              </span>
+            </>
+          )}
         </p>
         <div className={cls.actions}>
           <Button
             variant="primary"
             full
             onClick={() => void handleExport()}
-            disabled={busy || targets.length === 0}
+            disabled={busy || ready.length === 0}
           >
             {busy && progress
               ? `Exporting ${progress.done}/${progress.total}...`
-              : targets.length > 0
-                ? `Export ${targets.length}`
+              : ready.length > 0
+                ? `Export ${ready.length}`
                 : "Export"}
           </Button>
           {busy && (

@@ -16,6 +16,9 @@ have open) with format, size and quality options.
 - **Presets:** save the current settings under a name and load them again.
 - Sections for the export processors and filename templates other extensions
   add.
+- A selected photo whose original is missing isn't counted or exported; the
+  panel says how many are missing and names them in a tooltip. Needs Safelight
+  3.2.10.
 
 The starting settings come from Preferences ▸ Export, and so does whether
 camera and location metadata go into the files. A Preference changed while the

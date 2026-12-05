@@ -53,6 +53,26 @@ describe("what the panel exports", () => {
     expect(rig.exports.map((e) => e.photos)).toEqual([[A, C]]);
   });
 
+  it("counts only the photos whose original is there, naming the missing ones in a tooltip", async () => {
+    const gone = { ...photo("d"), filename: "DSC_1.NEF", missing: true as const };
+    const rig = mount({ photos: [A, B, gone], selected: ["a", "b", "d"] });
+    expect(screen.getByText("2 photos ready as JPEG.")).not.toBeNull();
+    expect(exportButton().textContent).toBe("Export 2");
+    const missing = screen.getByText("1 missing.");
+    expect(missing.title).toBe("Originals missing, so not exported: DSC_1.NEF");
+
+    rig.pickQueue.push(fakeDir("Out"));
+    await runExport();
+    expect(rig.exports.map((e) => e.photos)).toEqual([[A, B, gone]]);
+  });
+
+  it("can't export a selection whose originals are all missing", () => {
+    mount({ photos: [{ ...photo("d"), missing: true }], selected: ["d"] });
+    expect(screen.getByText("No photo ready: the selected photo's original is missing.")).not.toBeNull();
+    expect(exportButton().textContent).toBe("Export");
+    expect(exportButton().disabled).toBe(true);
+  });
+
   it("falls back to the active photo with nothing selected", async () => {
     const rig = mount({ active: "b" });
     expect(screen.getByText("1 photo ready as JPEG.")).not.toBeNull();

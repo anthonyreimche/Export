@@ -86,23 +86,23 @@ var l = [
 	value: "16",
 	label: "16-bit",
 	title: "16-bit keeps the full editing precision for further work. Output sharpening is applied at 8-bit only."
-}], te = "safelight-export";
-function ne(e, t) {
+}], u = "safelight-export";
+function te(e, t) {
 	return Number.isFinite(e) ? Math.min(100, Math.max(1, Math.round(e))) : t;
 }
-function re(e, t) {
+function ne(e, t) {
 	return Number.isFinite(e) ? Math.max(0, Math.round(e)) : t;
 }
-var ie = .3;
-function ae(e, t) {
-	return Number.isFinite(e) ? Math.max(ie, Math.round(e * 10) / 10) : t;
+var re = .3;
+function ie(e, t) {
+	return Number.isFinite(e) ? Math.max(re, Math.round(e * 10) / 10) : t;
 }
-var u = "sessions.folders";
-function oe() {
-	let [n, r] = e.useState(() => t.variables.get(u)?.value?.output ?? null);
-	return e.useEffect(() => t.variables.subscribe(u, (e) => r(e.value?.output ?? null)), []), n;
+var d = "sessions.folders";
+function ae() {
+	let [n, r] = e.useState(() => t.variables.get(d)?.value?.output ?? null);
+	return e.useEffect(() => t.variables.subscribe(d, (e) => r(e.value?.output ?? null)), []), n;
 }
-async function se(e) {
+async function oe(e) {
 	let n = t.stores.useProjectStore.getState().root;
 	for (let t of e.split("/").filter(Boolean)) {
 		if (!n) return null;
@@ -110,7 +110,7 @@ async function se(e) {
 	}
 	return n;
 }
-function ce({ field: n, value: r, onChange: i }) {
+function se({ field: n, value: r, onChange: i }) {
 	let { Slider: a } = t.components, { Toggle: o, TextInput: s, SegmentedControl: c, Field: l } = t.ui;
 	if (n.type === "boolean") {
 		let t = typeof r == "boolean" ? r : n.default;
@@ -152,115 +152,115 @@ function ce({ field: n, value: r, onChange: i }) {
 	}
 	return null;
 }
-function d() {
-	let { Panel: n, Slider: r, ResolutionControl: a } = t.components, { Button: o, TextInput: s, SegmentedControl: u, Stack: d } = t.ui, { useSettings: f } = t.stores, p = t.catalog.useTargetPhotos(), m = () => f.getState(), [h, g] = e.useState(() => m().exportFormat), [_, le] = e.useState(() => ne(m().exportQuality, 90)), v = (e) => le((t) => ne(e, t)), [y, b] = e.useState(() => m().exportLongEdge), [x, S] = e.useState(() => m().exportTiffBitDepth), [C, w] = e.useState(() => m().exportPngBitDepth), [T, E] = e.useState(() => m().exportColorSpace), ue = f((e) => e.exportIncludeMetadata), D = f((e) => e.exportIncludeLocation);
-	e.useEffect(() => f.subscribe((e, t) => {
-		e.exportFormat !== t.exportFormat && g(e.exportFormat), e.exportQuality !== t.exportQuality && v(e.exportQuality), e.exportLongEdge !== t.exportLongEdge && b(e.exportLongEdge), e.exportTiffBitDepth !== t.exportTiffBitDepth && S(e.exportTiffBitDepth), e.exportPngBitDepth !== t.exportPngBitDepth && w(e.exportPngBitDepth), e.exportColorSpace !== t.exportColorSpace && E(e.exportColorSpace);
-	}), [f]);
-	let [O, k] = e.useState("folder"), [A, de] = e.useState(null), j = oe(), [M, fe] = e.useState(!1), N = e.useRef(null), [pe, P] = e.useState(!1), [F, I] = e.useState(null), [L, R] = e.useState(null), [me, z] = e.useState(void 0), [B, V] = e.useState(null), [H, he] = e.useState(0), ge = (e) => he((t) => re(e, t)), [U, _e] = e.useState(1), ve = (e) => _e((t) => ae(e, t)), W = f((e) => e.exportPresets), [ye, G] = e.useState(!1), [K, q] = e.useState(""), be = t.registry.use((e) => e.exportProcessors), xe = t.registry.use((e) => e.filenameTemplates), Se = e.useMemo(() => Object.values(be).sort((e, t) => e.order - t.order), [be]), J = e.useMemo(() => Object.values(xe), [xe]), [Ce, we] = e.useState({}), [Y, X] = e.useState();
+function f() {
+	let { Panel: n, Slider: r, ResolutionControl: a } = t.components, { Button: o, TextInput: s, SegmentedControl: d, Stack: f } = t.ui, { useSettings: p } = t.stores, m = t.catalog.useTargetPhotos(), h = m.filter((e) => !e.missing), g = m.filter((e) => e.missing), _ = () => p.getState(), [v, y] = e.useState(() => _().exportFormat), [b, ce] = e.useState(() => te(_().exportQuality, 90)), x = (e) => ce((t) => te(e, t)), [S, C] = e.useState(() => _().exportLongEdge), [w, T] = e.useState(() => _().exportTiffBitDepth), [E, D] = e.useState(() => _().exportPngBitDepth), [O, le] = e.useState(() => _().exportColorSpace), ue = p((e) => e.exportIncludeMetadata), k = p((e) => e.exportIncludeLocation);
+	e.useEffect(() => p.subscribe((e, t) => {
+		e.exportFormat !== t.exportFormat && y(e.exportFormat), e.exportQuality !== t.exportQuality && x(e.exportQuality), e.exportLongEdge !== t.exportLongEdge && C(e.exportLongEdge), e.exportTiffBitDepth !== t.exportTiffBitDepth && T(e.exportTiffBitDepth), e.exportPngBitDepth !== t.exportPngBitDepth && D(e.exportPngBitDepth), e.exportColorSpace !== t.exportColorSpace && le(e.exportColorSpace);
+	}), [p]);
+	let [A, j] = e.useState("folder"), [M, de] = e.useState(null), N = ae(), [P, fe] = e.useState(!1), F = e.useRef(null), [pe, I] = e.useState(!1), [L, R] = e.useState(null), [z, B] = e.useState(null), [me, V] = e.useState(void 0), [he, ge] = e.useState(null), [H, _e] = e.useState(0), ve = (e) => _e((t) => ne(e, t)), [U, ye] = e.useState(1), be = (e) => ye((t) => ie(e, t)), W = p((e) => e.exportPresets), [xe, G] = e.useState(!1), [K, q] = e.useState(""), Se = t.registry.use((e) => e.exportProcessors), Ce = t.registry.use((e) => e.filenameTemplates), we = e.useMemo(() => Object.values(Se).sort((e, t) => e.order - t.order), [Se]), J = e.useMemo(() => Object.values(Ce), [Ce]), [Te, Ee] = e.useState({}), [Y, X] = e.useState();
 	e.useEffect(() => {
 		Y !== void 0 && !J.some((e) => e.id === Y) && X(void 0);
 	}, [J, Y]);
-	let Te = (e, t, n) => {
-		we((r) => ({
+	let De = (e, t, n) => {
+		Ee((r) => ({
 			...r,
 			[e]: {
 				...r[e] ?? {},
 				[t]: n
 			}
 		}));
-	}, Ee = h === "image/jpeg" || h === "image/webp", Z = h === "image/tiff", De = Z || h === "image/png", Oe = Z ? x : C, ke = Z ? S : w, Ae = {
-		format: h,
-		tiffBitDepth: x,
-		pngBitDepth: C
-	}, je = t.export.proPhotoAt8Bit({
-		...Ae,
-		colorSpace: T
-	}), Q = j !== null;
+	}, Oe = v === "image/jpeg" || v === "image/webp", Z = v === "image/tiff", ke = Z || v === "image/png", Ae = Z ? w : E, je = Z ? T : D, Me = {
+		format: v,
+		tiffBitDepth: w,
+		pngBitDepth: E
+	}, Ne = t.export.proPhotoAt8Bit({
+		...Me,
+		colorSpace: O
+	}), Q = N !== null;
 	e.useEffect(() => {
-		p.length === 1 && (O === "zip" || O === "folder" && !Q) && k("files");
+		m.length === 1 && (A === "zip" || A === "folder" && !Q) && j("files");
 	}, [
-		p.length,
-		O,
+		m.length,
+		A,
 		Q
 	]);
-	let Me = (e) => {
-		g(e.format), v(e.quality), b(e.longEdge), ge(e.sharpenAmount), ve(e.sharpenRadius), E(e.colorSpace), e.tiffBitDepth && S(e.tiffBitDepth), e.pngBitDepth && w(e.pngBitDepth);
-	}, Ne = () => {
+	let Pe = (e) => {
+		y(e.format), x(e.quality), C(e.longEdge), ve(e.sharpenAmount), be(e.sharpenRadius), le(e.colorSpace), e.tiffBitDepth && T(e.tiffBitDepth), e.pngBitDepth && D(e.pngBitDepth);
+	}, Fe = () => {
 		let e = K.trim();
 		if (!e) return;
 		let n = {
 			name: e,
-			format: h,
-			quality: _,
-			longEdge: y,
-			colorSpace: T,
+			format: v,
+			quality: b,
+			longEdge: S,
+			colorSpace: O,
 			sharpenAmount: H,
 			sharpenRadius: U,
-			tiffBitDepth: x,
-			pngBitDepth: C
+			tiffBitDepth: w,
+			pngBitDepth: E
 		}, r = W.filter((t) => t.name !== e);
 		t.appSettings.update({ exportPresets: [...r, n] }), G(!1), q("");
 	}, $ = () => {
 		G(!1), q("");
-	}, Pe = (e) => {
+	}, Ie = (e) => {
 		t.appSettings.update({ exportPresets: W.filter((t) => t.name !== e) });
-	}, Fe = async () => {
-		let e = await t.project.pickDirectory(te);
-		e && (de(e), k("folder"));
-	}, Ie = async () => {
-		if (M || p.length === 0) return;
-		let e = A;
-		if (O === "folder" && !e && j !== null) {
+	}, Le = async () => {
+		let e = await t.project.pickDirectory(u);
+		e && (de(e), j("folder"));
+	}, Re = async () => {
+		if (P || h.length === 0) return;
+		let e = M;
+		if (A === "folder" && !e && N !== null) {
 			try {
-				e = await se(j);
+				e = await oe(N);
 			} catch (e) {
 				console.error("[export] couldn't open the session's Output folder:", e);
 			}
 			if (!e) {
-				R(`Couldn't open the session's ${j} folder.`);
+				B(`Couldn't open the session's ${N} folder.`);
 				return;
 			}
-		} else if (O === "folder" && !e) {
-			if (e = await t.project.pickDirectory(te), !e) return;
+		} else if (A === "folder" && !e) {
+			if (e = await t.project.pickDirectory(u), !e) return;
 			de(e);
 		}
 		let n = new AbortController();
-		N.current = n, fe(!0), P(!1), R(null), z(void 0), V(null), I({
+		F.current = n, fe(!0), I(!1), B(null), V(void 0), ge(null), R({
 			done: 0,
-			total: p.length
+			total: h.length
 		});
 		let r = {
-			...Ae,
-			quality: _ / 100,
-			longEdge: y,
-			bundle: O === "zip",
-			delivery: O,
-			colorSpace: T,
-			processorSettings: Ce,
+			...Me,
+			quality: b / 100,
+			longEdge: S,
+			bundle: A === "zip",
+			delivery: A,
+			colorSpace: O,
+			processorSettings: Te,
 			filenameTemplateId: Y,
 			sharpenAmount: H,
 			sharpenRadius: U,
 			includeMetadata: ue,
-			includeLocation: D
+			includeLocation: k
 		};
 		try {
-			let i = await t.export.exportPhotos(p, r, (e) => I({
+			let i = await t.export.exportPhotos(m, r, (e) => R({
 				done: e.done,
 				total: e.total
 			}), e ?? void 0, { signal: n.signal });
-			if (R(t.export.describeResult(i)), z(i.failures), O === "folder" && i.exported > 0) {
+			if (B(t.export.describeResult(i)), V(i.failures), A === "folder" && i.exported > 0) {
 				let n = e ? t.project.pathOf(e) : null;
-				n && V(n);
+				n && ge(n);
 			}
 		} catch (e) {
-			R(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
+			B(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
 		} finally {
-			N.current = null, fe(!1), P(!1), I(null);
+			F.current = null, fe(!1), I(!1), R(null);
 		}
-	}, Le = () => {
-		N.current?.abort(), P(!0);
-	}, Re = [
+	}, ze = () => {
+		F.current?.abort(), I(!0);
+	}, Be = [
 		{
 			value: "zip",
 			label: "ZIP",
@@ -274,76 +274,76 @@ function d() {
 		{
 			value: "folder",
 			label: "Folder",
-			title: A === null ? j === null ? "A folder picker opens on export." : "Saves into the session's Output folder." : "Saves into the picked folder."
+			title: M === null ? N === null ? "A folder picker opens on export." : "Saves into the session's Output folder." : "Saves into the picked folder."
 		}
-	].filter((e) => p.length !== 1 || e.value === "files" || e.value === "folder" && Q), ze = A?.name ?? j, Be = (ue ? D ? "Camera, exposure and GPS location tags are copied into exported files, as set in Preferences ▸ Export." : "Camera and exposure tags are copied into exported files; GPS location is stripped. Configured in Preferences ▸ Export." : "Exports carry no EXIF or location metadata. Metadata can be enabled in Preferences ▸ Export.") + " Everything is rendered locally; nothing leaves your device.";
+	].filter((e) => m.length !== 1 || e.value === "files" || e.value === "folder" && Q), Ve = M?.name ?? N, He = (ue ? k ? "Camera, exposure and GPS location tags are copied into exported files, as set in Preferences ▸ Export." : "Camera and exposure tags are copied into exported files; GPS location is stripped. Configured in Preferences ▸ Export." : "Exports carry no EXIF or location metadata. Metadata can be enabled in Preferences ▸ Export.") + " Everything is rendered locally; nothing leaves your device.";
 	return /* @__PURE__ */ e.createElement("div", { className: i.root }, W.length > 0 && /* @__PURE__ */ e.createElement(n, { title: "Preset" }, /* @__PURE__ */ e.createElement("div", { className: i.stack }, W.map((t) => /* @__PURE__ */ e.createElement("div", {
 		key: t.name,
 		className: i.presetRow
 	}, /* @__PURE__ */ e.createElement("div", { className: i.grow }, /* @__PURE__ */ e.createElement(o, {
 		size: "sm",
 		full: !0,
-		onClick: () => Me(t)
+		onClick: () => Pe(t)
 	}, t.name)), /* @__PURE__ */ e.createElement(o, {
 		variant: "ghost",
 		size: "sm",
-		onClick: () => Pe(t.name),
+		onClick: () => Ie(t.name),
 		title: "Delete preset",
 		"aria-label": `Delete preset ${t.name}`
-	}, "×"))))), /* @__PURE__ */ e.createElement(n, { title: "Format" }, /* @__PURE__ */ e.createElement(u, {
-		value: h,
-		onChange: (e) => g(l.find((t) => t.value === e)?.value ?? h),
+	}, "×"))))), /* @__PURE__ */ e.createElement(n, { title: "Format" }, /* @__PURE__ */ e.createElement(d, {
+		value: v,
+		onChange: (e) => y(l.find((t) => t.value === e)?.value ?? v),
 		options: l
-	}), je && /* @__PURE__ */ e.createElement("div", { className: i.warning }, /* @__PURE__ */ e.createElement("p", { className: `${i.grow} ${i.note}` }, "ProPhoto at 8 bits can band in smooth gradients."), /* @__PURE__ */ e.createElement(o, {
+	}), Ne && /* @__PURE__ */ e.createElement("div", { className: i.warning }, /* @__PURE__ */ e.createElement("p", { className: `${i.grow} ${i.note}` }, "ProPhoto at 8 bits can band in smooth gradients."), /* @__PURE__ */ e.createElement(o, {
 		size: "sm",
 		onClick: () => {
-			g("image/tiff"), S(16);
+			y("image/tiff"), T(16);
 		}
-	}, "Use 16-bit TIFF"))), De && /* @__PURE__ */ e.createElement(n, { title: "Bit Depth" }, /* @__PURE__ */ e.createElement(u, {
-		value: String(Oe),
-		onChange: (e) => ke(e === "16" ? 16 : 8),
+	}, "Use 16-bit TIFF"))), ke && /* @__PURE__ */ e.createElement(n, { title: "Bit Depth" }, /* @__PURE__ */ e.createElement(d, {
+		value: String(Ae),
+		onChange: (e) => je(e === "16" ? 16 : 8),
 		options: ee
-	})), Ee && /* @__PURE__ */ e.createElement(n, { title: "Quality" }, /* @__PURE__ */ e.createElement(r, {
+	})), Oe && /* @__PURE__ */ e.createElement(n, { title: "Quality" }, /* @__PURE__ */ e.createElement(r, {
 		label: "",
 		ariaLabel: "Quality",
-		value: _,
+		value: b,
 		min: 1,
 		max: 100,
 		step: 1,
 		defaultValue: 90,
-		onChange: v
+		onChange: x
 	})), /* @__PURE__ */ e.createElement(n, { title: "Resolution" }, /* @__PURE__ */ e.createElement(a, {
 		variant: "panel",
-		value: y,
-		onChange: b,
+		value: S,
+		onChange: C,
 		title: "Long edge. Output is capped at the largest decodable size."
 	})), /* @__PURE__ */ e.createElement(n, {
 		title: "Output Sharpening",
 		defaultOpen: !1
-	}, /* @__PURE__ */ e.createElement(d, { gap: 2 }, /* @__PURE__ */ e.createElement(r, {
+	}, /* @__PURE__ */ e.createElement(f, { gap: 2 }, /* @__PURE__ */ e.createElement(r, {
 		label: "Amount",
 		value: H,
 		min: 0,
 		max: 150,
 		step: 1,
 		defaultValue: 0,
-		onChange: ge
+		onChange: ve
 	}), /* @__PURE__ */ e.createElement(r, {
 		label: "Radius",
 		value: U,
-		min: ie,
+		min: re,
 		max: 3,
 		step: .1,
 		defaultValue: 1,
-		onChange: ve
-	}))), /* @__PURE__ */ e.createElement(n, { title: "Delivery" }, /* @__PURE__ */ e.createElement(u, {
-		value: O,
-		onChange: (e) => k(Re.find((t) => t.value === e)?.value ?? O),
-		options: Re
-	}), O === "folder" && ze && /* @__PURE__ */ e.createElement("p", { className: `${i.note} ${i.hint}` }, "Saving to ", /* @__PURE__ */ e.createElement("span", { className: i.dest }, ze), ".", " ", /* @__PURE__ */ e.createElement(o, {
+		onChange: be
+	}))), /* @__PURE__ */ e.createElement(n, { title: "Delivery" }, /* @__PURE__ */ e.createElement(d, {
+		value: A,
+		onChange: (e) => j(Be.find((t) => t.value === e)?.value ?? A),
+		options: Be
+	}), A === "folder" && Ve && /* @__PURE__ */ e.createElement("p", { className: `${i.note} ${i.hint}` }, "Saving to ", /* @__PURE__ */ e.createElement("span", { className: i.dest }, Ve), ".", " ", /* @__PURE__ */ e.createElement(o, {
 		variant: "ghost",
 		size: "sm",
-		onClick: () => void Fe()
+		onClick: () => void Le()
 	}, "Change..."))), J.length > 0 && /* @__PURE__ */ e.createElement(n, {
 		title: "Filename",
 		defaultOpen: !1
@@ -357,39 +357,39 @@ function d() {
 		active: Y === t.id,
 		title: t.template,
 		onClick: () => X(t.id)
-	}, t.label)))), Se.map((t) => {
-		let r = t.settings ?? [], a = Ce[t.id] ?? {}, o = (e) => e.key === "enabled" && e.type === "boolean", s = r.find(o), c = r.filter((e) => !o(e));
+	}, t.label)))), we.map((t) => {
+		let r = t.settings ?? [], a = Te[t.id] ?? {}, o = (e) => e.key === "enabled" && e.type === "boolean", s = r.find(o), c = r.filter((e) => !o(e));
 		return /* @__PURE__ */ e.createElement(n, {
 			key: t.id,
 			title: t.label,
 			defaultOpen: !1
-		}, /* @__PURE__ */ e.createElement(d, { gap: 2 }, s && /* @__PURE__ */ e.createElement(ce, {
+		}, /* @__PURE__ */ e.createElement(f, { gap: 2 }, s && /* @__PURE__ */ e.createElement(se, {
 			key: "enabled",
 			field: s,
 			value: a.enabled,
-			onChange: (e) => Te(t.id, "enabled", e)
-		}), c.map((n) => /* @__PURE__ */ e.createElement(ce, {
+			onChange: (e) => De(t.id, "enabled", e)
+		}), c.map((n) => /* @__PURE__ */ e.createElement(se, {
 			key: n.key,
 			field: n,
 			value: a[n.key],
-			onChange: (e) => Te(t.id, n.key, e)
+			onChange: (e) => De(t.id, n.key, e)
 		}))), r.length === 0 && /* @__PURE__ */ e.createElement("p", { className: i.empty }, "No settings."));
 	}), /* @__PURE__ */ e.createElement("div", { className: i.footer }, /* @__PURE__ */ e.createElement("p", {
 		className: i.summary,
-		title: Be
-	}, p.length === 0 ? "Select one or more photos in the Library to export." : `${p.length} photo${p.length === 1 ? "" : "s"} ready as ${h.split("/")[1].toUpperCase()}.`), /* @__PURE__ */ e.createElement("div", { className: i.actions }, /* @__PURE__ */ e.createElement(o, {
+		title: He
+	}, m.length === 0 ? "Select one or more photos in the Library to export." : h.length === 0 ? `No photo ready: the selected ${g.length === 1 ? "photo's original is" : "photos' originals are"} missing.` : `${h.length} photo${h.length === 1 ? "" : "s"} ready as ${v.split("/")[1].toUpperCase()}.`, h.length > 0 && g.length > 0 && /* @__PURE__ */ e.createElement(e.Fragment, null, " ", /* @__PURE__ */ e.createElement("span", { title: `Originals missing, so not exported: ${g.map((e) => e.filename).join(", ")}` }, g.length, " missing."))), /* @__PURE__ */ e.createElement("div", { className: i.actions }, /* @__PURE__ */ e.createElement(o, {
 		variant: "primary",
 		full: !0,
-		onClick: () => void Ie(),
-		disabled: M || p.length === 0
-	}, M && F ? `Exporting ${F.done}/${F.total}...` : p.length > 0 ? `Export ${p.length}` : "Export"), M && /* @__PURE__ */ e.createElement(o, {
+		onClick: () => void Re(),
+		disabled: P || h.length === 0
+	}, P && L ? `Exporting ${L.done}/${L.total}...` : h.length > 0 ? `Export ${h.length}` : "Export"), P && /* @__PURE__ */ e.createElement(o, {
 		size: "sm",
-		onClick: Le,
+		onClick: ze,
 		disabled: pe
-	}, "Cancel"), ye ? /* @__PURE__ */ e.createElement("form", {
+	}, "Cancel"), xe ? /* @__PURE__ */ e.createElement("form", {
 		className: i.presetForm,
 		onSubmit: (e) => {
-			e.preventDefault(), Ne();
+			e.preventDefault(), Fe();
 		}
 	}, /* @__PURE__ */ e.createElement("div", { className: i.presetName }, /* @__PURE__ */ e.createElement(s, {
 		value: K,
@@ -418,24 +418,24 @@ function d() {
 	}, "Save...")), /* @__PURE__ */ e.createElement("p", {
 		role: "status",
 		"aria-live": "polite",
-		className: L ? `${i.status} ${i.statusShown}` : i.status
-	}, L), /* @__PURE__ */ e.createElement(c, { failures: me }), B && /* @__PURE__ */ e.createElement(o, {
+		className: z ? `${i.status} ${i.statusShown}` : i.status
+	}, z), /* @__PURE__ */ e.createElement(c, { failures: me }), he && /* @__PURE__ */ e.createElement(o, {
 		size: "sm",
 		full: !0,
-		onClick: () => void t.project.reveal(B)
+		onClick: () => void t.project.reveal(he)
 	}, "Open Folder")));
 }
 //#endregion
 //#region src/index.tsx
-var f = "core.export", p = "safelight.export.styles";
-function m(e) {
+var p = "core.export", m = "safelight.export.styles";
+function h(e) {
 	n(e), e.registerStylesheet({
-		id: p,
+		id: m,
 		css: o(e.ui.tokens)
 	}), e.registerPanel({
-		id: f,
+		id: p,
 		title: "Export",
-		component: d,
+		component: f,
 		defaultDock: {
 			module: "library",
 			direction: "right",
@@ -445,6 +445,6 @@ function m(e) {
 	});
 }
 //#endregion
-export { f as PANEL_ID, p as STYLESHEET_ID, m as activate };
+export { p as PANEL_ID, m as STYLESHEET_ID, h as activate };
 
 //# sourceMappingURL=index.js.map
