@@ -1,7 +1,7 @@
 {
   "id": "safelight.export",
   "name": "Export",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Export photos with format, size and quality options.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -10,5 +10,8 @@
   "keywords": ["export", "jpeg", "png", "tiff", "webp", "zip", "resize", "sharpening", "preset"],
   "repository": "anthonyreimche/Export",
   "worksWith": ["anthonyreimche/Library"],
-  "minAppVersion": "3.2.10"
+  "minAppVersion": "3.2.11",
+  "languages": {
+    "available": ["en", "fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }

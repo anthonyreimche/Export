@@ -1,0 +1,6 @@
+{
+  "{count} photos ready as {format}.": {
+    "one": "{count} photo ready as {format}.",
+    "other": "{count} photos ready as {format}."
+  }
+}

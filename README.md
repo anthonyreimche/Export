@@ -29,6 +29,10 @@ panel that drives them.
 Until Safelight 3.2.0 this panel was built in. It keeps the built-in panel's
 id (`core.export`), so layouts saved before then keep it where it was.
 
+## Languages
+
+From 1.3.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text; `en.json` holds only the English plural forms. The settings of export processors other extensions add show as those extensions registered them, and the result line after an export is Safelight's own wording.
+
 ## Development
 
 ```bash

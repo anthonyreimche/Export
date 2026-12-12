@@ -102,6 +102,8 @@ function ProcessorFieldRow({
 }) {
   const { Slider } = api.components;
   const { Toggle, TextInput, SegmentedControl, Field } = api.ui;
+  // The field's text is the processor's own extension's, so it shows as that
+  // extension registered it.
 
   if (field.type === "boolean") {
     const checked = typeof value === "boolean" ? value : field.default;
@@ -148,6 +150,7 @@ export function ExportPanel() {
   const { Panel, Slider, ResolutionControl } = api.components;
   const { Button, TextInput, SegmentedControl, Stack } = api.ui;
   const { useSettings } = api.stores;
+  const t = api.i18n.useT();
   const targets = api.catalog.useTargetPhotos();
   // Core skips a photo whose original is missing, and its result says so.
   const ready = targets.filter((p) => !p.missing);
@@ -306,7 +309,7 @@ export function ExportPanel() {
         console.error("[export] couldn't open the session's Output folder:", e);
       }
       if (!dir) {
-        setStatus(`Couldn't open the session's ${sessionOutput} folder.`);
+        setStatus(api.i18n.t("Couldn't open the session's {folder} folder.", { folder: sessionOutput }));
         return;
       }
     } else if (delivery === "folder" && !dir) {
@@ -353,7 +356,7 @@ export function ExportPanel() {
         if (revealPath) setExportedDir(revealPath);
       }
     } catch (e) {
-      setStatus(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(api.i18n.t("Export failed: {message}", { message: e instanceof Error ? e.message : String(e) }));
     } finally {
       runRef.current = null;
       setBusy(false);
@@ -368,35 +371,36 @@ export function ExportPanel() {
   };
 
   const everyDelivery: { value: DeliveryMode; label: string; title: string }[] = [
-    { value: "zip", label: "ZIP", title: "All photos in a single ZIP download." },
-    { value: "files", label: "Files", title: "One download prompt per photo." },
+    { value: "zip", label: "ZIP", title: t("All photos in a single ZIP download.") },
+    { value: "files", label: t("Files"), title: t("One download prompt per photo.") },
     {
       value: "folder",
-      label: "Folder",
+      label: t("Folder"),
       title:
         destDir !== null
-          ? "Saves into the picked folder."
+          ? t("Saves into the picked folder.")
           : sessionOutput !== null
-            ? "Saves into the session's Output folder."
-            : "A folder picker opens on export.",
+            ? t("Saves into the session's Output folder.")
+            : t("A folder picker opens on export."),
     },
   ];
   const deliveryOptions = everyDelivery.filter(
     (o) => targets.length !== 1 || o.value === "files" || (o.value === "folder" && singleFolder),
   );
   const destName = destDir?.name ?? sessionOutput;
-  const privacyNote =
-    (includeMetadata
+  const privacyNote = t(
+    includeMetadata
       ? includeLocation
-        ? "Camera, exposure and GPS location tags are copied into exported files, as set in Preferences ▸ Export."
-        : "Camera and exposure tags are copied into exported files; GPS location is stripped. Configured in Preferences ▸ Export."
-      : "Exports carry no EXIF or location metadata. Metadata can be enabled in Preferences ▸ Export.") +
-    " Everything is rendered locally; nothing leaves your device.";
+        ? "Camera, exposure and GPS location tags are copied into exported files, as set in Preferences ▸ Export. Everything is rendered locally; nothing leaves your device."
+        : "Camera and exposure tags are copied into exported files; GPS location is stripped. Configured in Preferences ▸ Export. Everything is rendered locally; nothing leaves your device."
+      : "Exports carry no EXIF or location metadata. Metadata can be enabled in Preferences ▸ Export. Everything is rendered locally; nothing leaves your device.",
+  );
+  const [savingBefore, savingAfter = ""] = t("Saving to {folder}.").split("{folder}");
 
   return (
     <div className={cls.root}>
       {presets.length > 0 && (
-        <Panel title="Preset">
+        <Panel id="Preset" title={t("Preset")}>
           <div className={cls.stack}>
             {presets.map((p) => (
               <div key={p.name} className={cls.presetRow}>
@@ -409,8 +413,8 @@ export function ExportPanel() {
                   variant="ghost"
                   size="sm"
                   onClick={() => deletePreset(p.name)}
-                  title="Delete preset"
-                  aria-label={`Delete preset ${p.name}`}
+                  title={t("Delete preset")}
+                  aria-label={t("Delete preset {name}", { name: p.name })}
                 >
                   {"×"}
                 </Button>
@@ -420,11 +424,11 @@ export function ExportPanel() {
         </Panel>
       )}
 
-      <Panel title="Format">
+      <Panel id="Format" title={t("Format")}>
         <SegmentedControl value={format} onChange={(v) => setFormat(FORMATS.find((f) => f.value === v)?.value ?? format)} options={FORMATS} />
         {bandsAt8Bit && (
           <div className={cls.warning}>
-            <p className={`${cls.grow} ${cls.note}`}>ProPhoto at 8 bits can band in smooth gradients.</p>
+            <p className={`${cls.grow} ${cls.note}`}>{t("ProPhoto at 8 bits can band in smooth gradients.")}</p>
             <Button
               size="sm"
               onClick={() => {
@@ -432,41 +436,41 @@ export function ExportPanel() {
                 setTiffBitDepth(16);
               }}
             >
-              Use 16-bit TIFF
+              {t("Use 16-bit TIFF")}
             </Button>
           </div>
         )}
       </Panel>
 
       {hasBitDepth && (
-        <Panel title="Bit Depth">
+        <Panel id="Bit Depth" title={t("Bit Depth")}>
           <SegmentedControl
             value={String(bitDepth)}
             onChange={(v) => setBitDepth(v === "16" ? 16 : 8)}
-            options={BIT_DEPTHS}
+            options={BIT_DEPTHS.map((d) => ({ ...d, label: t(d.label), title: t(d.title) }))}
           />
         </Panel>
       )}
 
       {hasQuality && (
-        <Panel title="Quality">
-          <Slider label="" ariaLabel="Quality" value={quality} min={1} max={100} step={1} defaultValue={90} onChange={setQuality} />
+        <Panel id="Quality" title={t("Quality")}>
+          <Slider label="" ariaLabel={t("Quality")} value={quality} min={1} max={100} step={1} defaultValue={90} onChange={setQuality} />
         </Panel>
       )}
 
-      <Panel title="Resolution">
+      <Panel id="Resolution" title={t("Resolution")}>
         <ResolutionControl
           variant="panel"
           value={longEdge}
           onChange={setLongEdge}
-          title="Long edge. Output is capped at the largest decodable size."
+          title={t("Long edge. Output is capped at the largest decodable size.")}
         />
       </Panel>
 
-      <Panel title="Output Sharpening" defaultOpen={false}>
+      <Panel id="Output Sharpening" title={t("Output Sharpening")} defaultOpen={false}>
         <Stack gap={2}>
           <Slider
-            label="Amount"
+            label={t("Amount")}
             value={sharpenAmount}
             min={0}
             max={150}
@@ -475,7 +479,7 @@ export function ExportPanel() {
             onChange={setSharpenAmount}
           />
           <Slider
-            label="Radius"
+            label={t("Radius")}
             value={sharpenRadius}
             min={MIN_SHARPEN_RADIUS}
             max={3}
@@ -486,7 +490,7 @@ export function ExportPanel() {
         </Stack>
       </Panel>
 
-      <Panel title="Delivery">
+      <Panel id="Delivery" title={t("Delivery")}>
         <SegmentedControl
           value={delivery}
           onChange={(v) => setDelivery(deliveryOptions.find((o) => o.value === v)?.value ?? delivery)}
@@ -494,29 +498,31 @@ export function ExportPanel() {
         />
         {delivery === "folder" && destName && (
           <p className={`${cls.note} ${cls.hint}`}>
-            Saving to <span className={cls.dest}>{destName}</span>.{" "}
+            {savingBefore}
+            <span className={cls.dest}>{destName}</span>
+            {savingAfter}{" "}
             <Button variant="ghost" size="sm" onClick={() => void pickFolder()}>
-              Change...
+              {t("Change...")}
             </Button>
           </p>
         )}
       </Panel>
 
       {filenameTemplates.length > 0 && (
-        <Panel title="Filename" defaultOpen={false}>
+        <Panel id="Filename" title={t("Filename")} defaultOpen={false}>
           <div className={cls.stack}>
             <Button full active={filenameTemplateId === undefined} onClick={() => setFilenameTemplateId(undefined)}>
-              Default
+              {t("Default")}
             </Button>
-            {filenameTemplates.map((t) => (
+            {filenameTemplates.map((template) => (
               <Button
-                key={t.id}
+                key={template.id}
                 full
-                active={filenameTemplateId === t.id}
-                title={t.template}
-                onClick={() => setFilenameTemplateId(t.id)}
+                active={filenameTemplateId === template.id}
+                title={template.template}
+                onClick={() => setFilenameTemplateId(template.id)}
               >
-                {t.label}
+                {template.label}
               </Button>
             ))}
           </div>
@@ -550,7 +556,7 @@ export function ExportPanel() {
                 />
               ))}
             </Stack>
-            {fields.length === 0 && <p className={cls.empty}>No settings.</p>}
+            {fields.length === 0 && <p className={cls.empty}>{t("No settings.")}</p>}
           </Panel>
         );
       })}
@@ -558,15 +564,19 @@ export function ExportPanel() {
       <div className={cls.footer}>
         <p className={cls.summary} title={privacyNote}>
           {targets.length === 0
-            ? "Select one or more photos in the Library to export."
+            ? t("Select one or more photos in the Library to export.")
             : ready.length === 0
-              ? `No photo ready: the selected ${missing.length === 1 ? "photo's original is" : "photos' originals are"} missing.`
-              : `${ready.length} photo${ready.length === 1 ? "" : "s"} ready as ${format.split("/")[1].toUpperCase()}.`}
+              ? t(
+                  missing.length === 1
+                    ? "No photo ready: the selected photo's original is missing."
+                    : "No photo ready: the selected photos' originals are missing.",
+                )
+              : t("{count} photos ready as {format}.", { count: ready.length, format: format.split("/")[1].toUpperCase() })}
           {ready.length > 0 && missing.length > 0 && (
             <>
               {" "}
-              <span title={`Originals missing, so not exported: ${missing.map((p) => p.filename).join(", ")}`}>
-                {missing.length} missing.
+              <span title={t("Originals missing, so not exported: {files}", { files: missing.map((p) => p.filename).join(", ") })}>
+                {t("{count} missing.", { count: missing.length })}
               </span>
             </>
           )}
@@ -579,14 +589,14 @@ export function ExportPanel() {
             disabled={busy || ready.length === 0}
           >
             {busy && progress
-              ? `Exporting ${progress.done}/${progress.total}...`
+              ? t("Exporting {done}/{total}...", { done: progress.done, total: progress.total })
               : ready.length > 0
-                ? `Export ${ready.length}`
-                : "Export"}
+                ? t("Export {count}", { count: ready.length })
+                : t("Export")}
           </Button>
           {busy && (
             <Button size="sm" onClick={cancelExport} disabled={cancelling}>
-              Cancel
+              {t("Cancel")}
             </Button>
           )}
           {savingPreset ? (
@@ -601,8 +611,8 @@ export function ExportPanel() {
                 <TextInput
                   value={presetName}
                   onChange={setPresetName}
-                  placeholder="Preset name"
-                  aria-label="Export preset name"
+                  placeholder={t("Preset name")}
+                  aria-label={t("Export preset name")}
                   autoFocus
                   onKeyDown={(e) => {
                     if (e.key === "Escape") closePresetForm();
@@ -610,22 +620,22 @@ export function ExportPanel() {
                 />
               </div>
               <Button type="submit" size="sm" disabled={!presetName.trim()}>
-                Save
+                {t("Save")}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                title="Cancel"
-                aria-label="Cancel new preset"
+                title={t("Cancel")}
+                aria-label={t("Cancel new preset")}
                 onClick={closePresetForm}
               >
                 {"×"}
               </Button>
             </form>
           ) : (
-            <Button size="sm" onClick={() => setSavingPreset(true)} title="Save current settings as a preset">
-              Save...
+            <Button size="sm" onClick={() => setSavingPreset(true)} title={t("Save current settings as a preset")}>
+              {t("Save...")}
             </Button>
           )}
         </div>
@@ -636,7 +646,7 @@ export function ExportPanel() {
         <ExportFailureList failures={failures} />
         {exportedDir && (
           <Button size="sm" full onClick={() => void api.project.reveal(exportedDir)}>
-            Open Folder
+            {t("Open Folder")}
           </Button>
         )}
       </div>

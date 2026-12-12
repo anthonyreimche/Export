@@ -33,6 +33,7 @@ import type {
   ToggleProps,
   UITokens,
 } from "../../src/safelight";
+import en from "../../locales/en.json";
 
 type FakeCatalog = Pick<CatalogState, "photos" | "selectedIds" | "activePhotoId">;
 type FakeSettings = Pick<
@@ -125,6 +126,10 @@ export interface Rig {
   setSession(folders: { capture: string; selects: string; output: string; trash: string } | null): void;
   /** The folders made in the project root through getDirectoryHandle. */
   made: string[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
+  /** The open project; a null root fails a session's Output folder. */
+  project: UseBoundStore<StoreApi<{ root: FileSystemDirectoryHandle | null }>>;
 }
 
 export const photo = (id: string): CatalogPhoto => ({
@@ -149,6 +154,21 @@ export const photo = (id: string): CatalogPhoto => ({
   dateImported: 0,
   exif: {},
 });
+
+/** A locale file's message: text, or plural forms picked by `count`. */
+export type Message = string | Readonly<{ other: string } & Partial<Record<string, string>>>;
+
+/** Fills `{name}` placeholders and picks a plural form the way core does. */
+function format(message: Message, values: Readonly<Record<string, string | number>> | undefined, language: string): string {
+  const count = values?.count;
+  const text =
+    typeof message === "string"
+      ? message
+      : typeof count === "number"
+        ? (message[`=${count}`] ?? message[new Intl.PluralRules(language).select(count)] ?? message.other)
+        : message.other;
+  return text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+}
 
 export const RESULT: ExportResult = { exported: 0, failed: [], degradedTo8Bit: 0, reducedPrecision: 0 };
 
@@ -281,12 +301,23 @@ export function fakeApi({
   selected = [],
   active = null,
   prefs = {},
+  language = "en",
+  messages = {},
 }: {
   photos?: CatalogPhoto[];
   selected?: string[];
   active?: string | null;
   prefs?: Partial<FakeSettings>;
+  language?: string;
+  /** The language's locale file; a key it lacks falls back to en.json, then to the key. */
+  messages?: Readonly<Record<string, Message>>;
 } = {}): Rig {
+  const asked = new Set<string>();
+  const english: Readonly<Record<string, Message>> = en;
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return format(messages[key] ?? english[key] ?? key, values, language);
+  };
   const panels: PanelContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
   const updates: Partial<AppSettings>[] = [];
@@ -321,6 +352,13 @@ export function fakeApi({
     react: React,
     registerPanel: (c: PanelContribution) => void panels.push(c),
     registerStylesheet: (c: StylesheetContribution) => void stylesheets.push(c),
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     ui: {
       tokens: TOKENS,
       Button: FakeButton,
@@ -402,6 +440,8 @@ export function fakeApi({
     picks,
     reveals,
     made,
+    asked,
+    project: projectStore,
     setSession(folders) {
       session = folders;
       for (const listener of sessionListeners) listener({ value: folders });
