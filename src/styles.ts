@@ -27,6 +27,7 @@ export const cls = {
   footer: `${P}-footer`,
   summary: `${P}-summary`,
   actions: `${P}-actions`,
+  oneLine: `${P}-one-line`,
   presetForm: `${P}-preset-form`,
   status: `${P}-status`,
   statusShown: `${P}-status-shown`,
@@ -51,6 +52,7 @@ ${w(cls.presetName)} { width: 6rem; }
 ${w(cls.footer)} { padding: 0.75rem; }
 ${w(cls.summary)} { font-size: ${t.textSm}; color: ${t.textSecondary}; }
 ${w(cls.actions)} { margin-top: 0.5rem; display: flex; gap: 0.25rem; }
+${w(cls.oneLine)} { white-space: nowrap; }
 ${w(cls.presetForm)} { display: flex; gap: 0.25rem; }
 ${w(cls.status)} { font-size: ${t.textSm}; color: ${t.textSecondary}; }
 ${w(cls.statusShown)} { margin-top: 0.75rem; }

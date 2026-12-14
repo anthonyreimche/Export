@@ -8,6 +8,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ExportPanel } from "../src/ExportPanel";
+import { activate } from "../src/index";
+import { cls } from "../src/styles";
 import { React, initRuntime } from "../src/rt";
 import type { AppSettings } from "../src/safelight";
 import { fakeApi, type Rig } from "./support/fake-api";
@@ -159,5 +161,16 @@ describe("the Resolution panel", () => {
     const control = screen.getByTestId("resolution");
     expect(control.title).toBe("Long edge. Output is capped at the largest decodable size.");
     expect(control.parentElement?.hasAttribute("title")).toBe(false);
+  });
+});
+
+describe("the footer's actions", () => {
+  it("keeps the Save button's label on one line, so a short Chinese label isn't squeezed into a column", () => {
+    const rig = renderPanel({});
+    const label = button("Save...").firstElementChild;
+    expect(label?.textContent).toBe("Save...");
+    expect(label?.className).toBe(cls.oneLine);
+    activate(rig.api);
+    expect(rig.stylesheets[0].css).toContain(`:where(.${cls.oneLine}) { white-space: nowrap; }`);
   });
 });

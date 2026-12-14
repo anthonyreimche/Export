@@ -596,7 +596,7 @@ export function ExportPanel() {
           </Button>
           {busy && (
             <Button size="sm" onClick={cancelExport} disabled={cancelling}>
-              {t("Cancel")}
+              <span className={cls.oneLine}>{t("Cancel")}</span>
             </Button>
           )}
           {savingPreset ? (
@@ -635,7 +635,7 @@ export function ExportPanel() {
             </form>
           ) : (
             <Button size="sm" onClick={() => setSavingPreset(true)} title={t("Save current settings as a preset")}>
-              {t("Save...")}
+              <span className={cls.oneLine}>{t("Save...")}</span>
             </Button>
           )}
         </div>

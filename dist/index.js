@@ -19,6 +19,7 @@ var r = "safelight-export", i = {
 	footer: `${r}-footer`,
 	summary: `${r}-summary`,
 	actions: `${r}-actions`,
+	oneLine: `${r}-one-line`,
 	presetForm: `${r}-preset-form`,
 	status: `${r}-status`,
 	statusShown: `${r}-status-shown`,
@@ -40,6 +41,7 @@ ${a(i.presetName)} { width: 6rem; }
 ${a(i.footer)} { padding: 0.75rem; }
 ${a(i.summary)} { font-size: ${e.textSm}; color: ${e.textSecondary}; }
 ${a(i.actions)} { margin-top: 0.5rem; display: flex; gap: 0.25rem; }
+${a(i.oneLine)} { white-space: nowrap; }
 ${a(i.presetForm)} { display: flex; gap: 0.25rem; }
 ${a(i.status)} { font-size: ${e.textSm}; color: ${e.textSecondary}; }
 ${a(i.statusShown)} { margin-top: 0.75rem; }
@@ -423,7 +425,7 @@ function p() {
 		size: "sm",
 		onClick: Be,
 		disabled: fe
-	}, h("Cancel")), xe ? /* @__PURE__ */ e.createElement("form", {
+	}, /* @__PURE__ */ e.createElement("span", { className: i.oneLine }, h("Cancel"))), xe ? /* @__PURE__ */ e.createElement("form", {
 		className: i.presetForm,
 		onSubmit: (e) => {
 			e.preventDefault(), Fe();
@@ -452,7 +454,7 @@ function p() {
 		size: "sm",
 		onClick: () => K(!0),
 		title: h("Save current settings as a preset")
-	}, h("Save..."))), /* @__PURE__ */ e.createElement("p", {
+	}, /* @__PURE__ */ e.createElement("span", { className: i.oneLine }, h("Save...")))), /* @__PURE__ */ e.createElement("p", {
 		role: "status",
 		"aria-live": "polite",
 		className: V ? `${i.status} ${i.statusShown}` : i.status
